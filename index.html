@@ -317,6 +317,8 @@
     line-height: 1.3;
     text-wrap: balance;
   }
+  .verdict-warning { color: var(--accent-up); }
+  .eyebrow-warning { color: var(--accent-up); }
   .score-box { text-align: right; flex: 0 0 auto; padding-left: 1rem; }
   .score-total {
     font-family: var(--mono);
@@ -504,7 +506,7 @@
     <div class="slip">
       <div class="slip-head">
         <div>
-          <span class="eyebrow">진단 결과</span>
+          <span class="eyebrow" id="resultEyebrow">진단 결과</span>
           <div class="verdict" id="verdictTitle">—</div>
         </div>
         <div class="score-box">
@@ -549,13 +551,13 @@
   };
 
   var QUESTIONS = [
-    { cat: "CAP", text: "현재 투자 원금은 1년 생활비의 몇 배인가요?", opts: [
+    { cat: "CAP", id: "capRatio", weight: 2, text: "현재 투자 원금은 1년 생활비의 몇 배인가요?", opts: [
       "10배 이상 — 연 10% 수익으로 생활이 된다","5~10배 — 연 10~20% 수익이 필요하다","3~5배 — 연 20~33% 수익이 필요하다","3배 미만 — 연 33% 이상 수익이 필요하다"
     ]},
-    { cat: "CAP", text: "현재 투자 자금과 별도로, 최소 생활비를 얼마나 확보하고 있나요?", opts: [
+    { cat: "CAP", id: "capBuffer", weight: 2, text: "현재 투자 자금과 별도로, 최소 생활비를 얼마나 확보하고 있나요?", opts: [
       "1년 이상의 생활비를 별도로 확보하고 있다","6개월~1년 정도 확보하고 있다","3개월 미만 확보하고 있다","생활비와 투자금이 분리되어 있지 않다"
     ]},
-    { cat: "CAP", text: "투자금이 모두 사라져도 다른 소득원으로 생활이 가능한가요?", opts: [
+    { cat: "CAP", id: "capIncomeDep", weight: 2, text: "투자금이 모두 사라져도 다른 소득원으로 생활이 가능한가요?", opts: [
       "그렇다, 완전히 가능하다","부분적으로 가능하다","거의 불가능하다","투자 수익이 유일한 소득원이다"
     ]},
     { cat: "RISK", text: "보유 종목이 하루 만에 -15% 하락했다면 어떻게 하나요?", opts: [
@@ -564,46 +566,64 @@
     { cat: "RISK", text: "누적 자산이 고점 대비 -30% 하락하는 상황을 감당할 수 있나요?", opts: [
       "예, 시뮬레이션과 자금관리로 대비되어 있다","감당은 되지만 스트레스가 크다","재정적으로 감당이 어렵다","상상하기도 싫다"
     ]},
-    { cat: "RISK", text: "신용, 미수, 선물 등 레버리지 사용에 대한 본인의 원칙은?", opts: [
+    { cat: "RISK", id: "riskLeverage", weight: 2, text: "신용, 미수, 선물 등 레버리지 사용에 대한 본인의 원칙은?", opts: [
       "명확한 규칙과 한도를 세워두고 지킨다","상황에 따라 유동적으로 쓰는 편이다","레버리지를 쓰지 않거나 잘 알지 못한다","손실이 나면 만회하려 레버리지를 늘린다"
     ]},
-    { cat: "DISC", text: "매매 전에 진입가, 손절가, 목표가를 미리 정해두나요?", opts: [
-      "항상 매매일지에 기록하고 그대로 지킨다","대략 정하지만 상황에 따라 자주 바뀐다","거의 정하지 않는다","그때그때 감으로 매매한다"
+    { cat: "DISC", text: "최근 10회 매매 중, 진입 전에 손절가를 미리 정해둔 매매는 몇 번인가요?", opts: [
+      "8회 이상","5~7회","2~4회","1회 이하"
     ]},
     { cat: "DISC", text: "손실 중인 포지션을 정해둔 손절선에서 실제로 정리한 경험은?", opts: [
       "대부분 원칙대로 손절을 실행한다","절반 정도는 지키는 편이다","거의 물타기를 하거나 계속 버틴다","손절을 실행해본 적이 거의 없다"
     ]},
-    { cat: "DISC", text: "매매일지나 투자 기록을 얼마나 꾸준히 작성하나요?", opts: [
-      "매 거래마다 기록하고 주기적으로 복기한다","가끔 생각날 때 기록한다","거의 기록하지 않는다","특별히 필요성을 느끼지 못한다"
+    { cat: "DISC", text: "최근 1개월 동안 매매일지(진입 이유·결과 기록)를 작성한 날은 며칠인가요?", opts: [
+      "15일 이상","5~14일","1~4일","0일"
     ]},
-    { cat: "DISC", text: "최근 3년간 본인의 평균 투자 성과는 어느 정도였나요?", opts: [
+    { cat: "DISC", id: "discTrackRecord", text: "최근 3년간 본인의 평균 투자 성과는 어느 정도였나요?", opts: [
       "시장 평균을 꾸준히 상회했다","시장 평균과 비슷했다","시장 평균을 밑돌았다","실전 투자 경력이 1년 미만이다"
     ]},
     { cat: "EMO", text: "큰 손실을 본 다음 날, 본인의 행동 패턴에 가까운 것은?", opts: [
       "잠시 시장에서 물러나 원인을 복기한다","평소보다 조심스럽게 소액으로 대응한다","손실을 만회하려고 매매량을 늘린다","감정적으로 무리한 베팅을 한다"
     ]},
-    { cat: "EMO", text: "SNS나 커뮤니티의 소문·추천에 얼마나 흔들리나요?", opts: [
-      "스스로 검증 없이는 절대 매매하지 않는다","참고는 하되 최종 판단은 스스로 한다","종종 흔들려서 추격매수를 하게 된다","자주 뇌동매매로 이어진다"
+    { cat: "EMO", text: "최근 3개월 내, 스스로 검증하지 않고 SNS·커뮤니티 추천만 보고 매수한 적이 있나요?", opts: [
+      "전혀 없다","1번 있다","2~3번 있다","4번 이상 있다, 자주 그렇다"
     ]},
-    { cat: "EMO", text: "연속으로 수익이 났을 때, 베팅 규모를 키우는 편인가요?", opts: [
-      "전혀 그렇지 않다, 항상 일정한 규칙을 유지한다","가끔 유혹을 느끼지만 자제하는 편이다","자주 베팅 규모를 키운다","늘 크게 베팅하고 싶은 충동을 느낀다"
+    { cat: "EMO", text: "최근 연속으로 수익을 낸 직후, 평소보다 큰 금액을 베팅한 적이 있나요?", opts: [
+      "없다, 항상 같은 규모를 유지한다","1번 있었다","여러 번 있었다","거의 매번 그렇게 한다"
     ]},
     { cat: "EMO", text: "전업투자를 시작하려는 가장 주된 동기는 무엇인가요?", opts: [
       "오랜 경험과 검증된 전략을 실전에 집중하기 위해","조직 생활보다 자유롭고 수익 잠재력이 커 보여서","최근 수익을 내며 생긴 자신감 때문에","현재 직장이나 상황에서 벗어나고 싶어서"
     ]},
-    { cat: "TIME", text: "정규 장중 시간 동안 온전히 시장에 집중할 수 있는 환경인가요?", opts: [
-      "예, 전업으로 전환하면 가능하다","대부분 가능하지만 다른 일정이 겹친다","하루 중 일부만 가능하다","거의 불가능하다"
+    { cat: "TIME", text: "본인의 매매 방식(단타·스윙·포지션 등)이 요구하는 시간을 확보할 수 있는 환경인가요?", opts: [
+      "예, 매매 방식에 필요한 시간을 충분히 확보할 수 있다","대부분 가능하지만 다른 일정과 겹칠 때가 있다","하루 중 일부만 가능하다","거의 불가능하다"
     ]},
     { cat: "TIME", text: "정해진 출퇴근이나 동료 없이 혼자 일하는 환경에서 자기관리가 가능한가요?", opts: [
       "예, 스스로 루틴을 잘 만든다","어느 정도는 가능한 편이다","자기관리가 약한 편이다","외부의 강제 없이는 어렵다"
     ]}
   ];
 
-  // Each answer scores 3..0, so a category's ceiling follows its question count.
+  // Each answer scores 3..0 times its weight (default 1), so a category's
+  // ceiling follows both its question count and how those questions are weighted.
   var CAT_MAX = {};
   Object.keys(CATS).forEach(function (k) { CAT_MAX[k] = 0; });
-  QUESTIONS.forEach(function (q) { CAT_MAX[q.cat] += 3; });
-  var MAX_TOTAL = QUESTIONS.length * 3;
+  QUESTIONS.forEach(function (q) { CAT_MAX[q.cat] += 3 * (q.weight || 1); });
+  var MAX_TOTAL = Object.keys(CAT_MAX).reduce(function (sum, k) { return sum + CAT_MAX[k]; }, 0);
+
+  // Combinations that represent structural, compounding risk no amount of
+  // score elsewhere should offset. Checked against answers keyed by question id.
+  var KNOCKOUT_RULES = [
+    {
+      test: function (a) { return a.riskLeverage === 3; },
+      reason: "손실 국면에서 레버리지를 늘리는 습관은 계좌가 소멸하는 가장 흔한 경로입니다. 다른 항목 점수와 무관하게, 이 습관부터 먼저 고치는 것이 우선입니다."
+    },
+    {
+      test: function (a) { return a.capRatio === 3 && a.capBuffer === 3; },
+      reason: "투자 원금이 생활비를 감당할 규모가 아니고, 별도의 생활비 완충도 없습니다. 시장의 정상적인 변동성만으로도 생계가 위협받을 수 있는 상태입니다."
+    },
+    {
+      test: function (a) { return a.discTrackRecord === 3 && a.capIncomeDep === 3; },
+      reason: "검증된 실전 트랙레코드가 없는 상태에서 투자 수익이 유일한 소득원입니다. 최소 1년 이상 겸업하며 트랙레코드부터 쌓는 것을 권합니다."
+    }
+  ];
 
   var SUPABASE_URL = "https://diqmntijvytydggneogx.supabase.co";
   var SUPABASE_KEY = "sb_publishable_jVBOV2TSIHunECBtFCGH9Q_ZYpGukyb";
@@ -760,11 +780,14 @@
 
   function showResult() {
     var catScores = { CAP: 0, RISK: 0, DISC: 0, EMO: 0, TIME: 0 };
+    var answersById = {};
     var total = 0;
     QUESTIONS.forEach(function (q, i) {
-      var pts = scoreFor(state.answers[i]);
+      var idx = state.answers[i];
+      var pts = scoreFor(idx) * (q.weight || 1);
       catScores[q.cat] += pts;
       total += pts;
+      if (q.id) answersById[q.id] = idx;
     });
 
     var verdict, copy;
@@ -783,7 +806,21 @@
       copy = "현재 상태로는 전업투자보다 안정적인 소득원을 유지하며 경험과 자금 여력을 쌓는 편을 권장합니다. 감정적 매매나 무리한 베팅 패턴이 보인다면 그 부분부터 점검이 필요합니다.";
     }
 
-    document.getElementById("verdictTitle").textContent = verdict;
+    var knockout = null;
+    for (var k = 0; k < KNOCKOUT_RULES.length; k++) {
+      if (KNOCKOUT_RULES[k].test(answersById)) { knockout = KNOCKOUT_RULES[k]; break; }
+    }
+    if (knockout) {
+      verdict = "전환 보류 권장";
+      copy = knockout.reason;
+    }
+
+    var eyebrowEl = document.getElementById("resultEyebrow");
+    var verdictEl = document.getElementById("verdictTitle");
+    eyebrowEl.textContent = knockout ? "구조적 위험 신호 감지" : "진단 결과";
+    eyebrowEl.classList.toggle("eyebrow-warning", !!knockout);
+    verdictEl.textContent = verdict;
+    verdictEl.classList.toggle("verdict-warning", !!knockout);
     document.getElementById("verdictCopy").textContent = copy;
     document.getElementById("scoreTotal").textContent = total;
     document.getElementById("scoreMax").textContent = MAX_TOTAL;
