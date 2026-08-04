@@ -356,10 +356,11 @@
     font-size: 0.8rem;
   }
   .meter-track {
+    position: relative;
     height: 8px;
     background: var(--bg-inset);
     border-radius: 4px;
-    overflow: hidden;
+    overflow: visible;
   }
   .meter-fill {
     height: 100%;
@@ -367,6 +368,63 @@
     background: linear-gradient(90deg, var(--accent-down), var(--gold));
     width: 0%;
     transition: width 0.6s ease;
+    overflow: hidden;
+  }
+  .meter-avg {
+    display: none;
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 14px;
+    background: var(--ink);
+    opacity: 0.55;
+    border-radius: 1px;
+    left: 0%;
+    transition: left 0.6s ease;
+  }
+
+  .stats-block {
+    margin-bottom: 1.6rem;
+  }
+  .stats-line {
+    font-size: 0.86rem;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    margin: 0 0 0.6rem;
+  }
+  .stats-line strong {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .percentile-tag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--gold);
+    margin-top: 0.35rem;
+  }
+  .meters-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.9rem;
+  }
+  .meters-head .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--ink-faint);
+  }
+  .meters-head .legend .swatch {
+    width: 2px;
+    height: 10px;
+    background: var(--ink);
+    opacity: 0.55;
+    display: inline-block;
   }
 
   .disclaimer {
@@ -451,10 +509,19 @@
         </div>
         <div class="score-box">
           <div class="score-total"><span id="scoreTotal">0</span><small>/45</small></div>
+          <div class="percentile-tag" id="percentileTag" hidden></div>
         </div>
       </div>
       <p class="verdict-copy" id="verdictCopy"></p>
 
+      <div class="stats-block" id="statsBlock" hidden>
+        <p class="stats-line" id="statsLine"></p>
+      </div>
+
+      <div class="meters-head">
+        <span class="eyebrow">영역별 점수</span>
+        <span class="legend" id="metersLegend" hidden><span class="swatch"></span>전체 평균</span>
+      </div>
       <div class="meters" id="meters"></div>
 
       <div class="disclaimer">
@@ -550,7 +617,65 @@
         emo_score: catScores.EMO,
         time_score: catScores.TIME
       })
-    }).catch(function () { /* silent: result recording must not block the user */ });
+    })
+      .catch(function () { /* silent: result recording must not block the user */ })
+      .then(function () { fetchStats(total); });
+  }
+
+  function fetchStats(total) {
+    fetch(SUPABASE_URL + "/rest/v1/rpc/quiz_stats", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_score: total })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        var s = rows && rows[0];
+        if (!s || !s.participant_count) return;
+        renderStats(total, s);
+      })
+      .catch(function () { /* silent: comparison stats are a nice-to-have, not core */ });
+  }
+
+  function renderStats(total, s) {
+    var count = Number(s.participant_count);
+    var avgTotal = Number(s.avg_total);
+    var statsBlock = document.getElementById("statsBlock");
+    var statsLine = document.getElementById("statsLine");
+    var percentileTag = document.getElementById("percentileTag");
+    var legend = document.getElementById("metersLegend");
+
+    if (count <= 1) {
+      statsLine.innerHTML = "이 테스트의 <strong>첫 참가자</strong>입니다. 참여가 쌓이면 평균과 비교해드릴게요.";
+      statsBlock.hidden = false;
+      return;
+    }
+
+    var diff = Math.round((total - avgTotal) * 10) / 10;
+    var diffText = diff === 0 ? "평균과 같습니다" : (diff > 0 ? "평균보다 " + diff + "점 높습니다" : "평균보다 " + Math.abs(diff) + "점 낮습니다");
+    statsLine.innerHTML = "지금까지 <strong>" + count + "명</strong>이 참여했고, 평균 점수는 <strong>" + avgTotal.toFixed(1) + "점</strong>입니다. " + diffText + ".";
+    statsBlock.hidden = false;
+
+    var top = s.percentile == null ? null : Math.max(1, Math.round(100 - Number(s.percentile)));
+    if (top !== null) {
+      percentileTag.textContent = "상위 " + top + "%";
+      percentileTag.hidden = false;
+    }
+
+    legend.hidden = false;
+    Object.keys(CATS).forEach(function (key) {
+      var avgKey = "avg_" + key.toLowerCase();
+      var avgVal = Number(s[avgKey]);
+      var marker = document.getElementById("avg-" + key);
+      if (marker && !isNaN(avgVal)) {
+        marker.style.left = "calc(" + Math.min(100, Math.max(0, avgVal / 9 * 100)) + "% - 1px)";
+        marker.style.display = "block";
+      }
+    });
   }
 
   var state = { i: 0, answers: new Array(QUESTIONS.length).fill(null) };
@@ -662,9 +787,14 @@
       row.innerHTML =
         '<div class="meter-label"><span>' + cat.label + ' <span class="code">' + cat.code + '</span></span>' +
         '<span class="score">' + s + '/9</span></div>' +
-        '<div class="meter-track"><div class="meter-fill" style="width:' + Math.round(s / 9 * 100) + '%"></div></div>';
+        '<div class="meter-track"><div class="meter-fill" style="width:' + Math.round(s / 9 * 100) + '%"></div>' +
+        '<div class="meter-avg" id="avg-' + key + '"></div></div>';
       meters.appendChild(row);
     });
+
+    document.getElementById("statsBlock").hidden = true;
+    document.getElementById("percentileTag").hidden = true;
+    document.getElementById("metersLegend").hidden = true;
 
     submitResult(total, verdict, catScores);
     showScreen(elResult);
