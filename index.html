@@ -529,6 +529,30 @@
     ]}
   ];
 
+  var SUPABASE_URL = "https://diqmntijvytydggneogx.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_jVBOV2TSIHunECBtFCGH9Q_ZYpGukyb";
+
+  function submitResult(total, verdict, catScores) {
+    fetch(SUPABASE_URL + "/rest/v1/quiz_results", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        total_score: total,
+        verdict: verdict,
+        cap_score: catScores.CAP,
+        risk_score: catScores.RISK,
+        disc_score: catScores.DISC,
+        emo_score: catScores.EMO,
+        time_score: catScores.TIME
+      })
+    }).catch(function () { /* silent: result recording must not block the user */ });
+  }
+
   var state = { i: 0, answers: new Array(QUESTIONS.length).fill(null) };
 
   var elIntro = document.getElementById("screen-intro");
@@ -642,6 +666,7 @@
       meters.appendChild(row);
     });
 
+    submitResult(total, verdict, catScores);
     showScreen(elResult);
   }
 
