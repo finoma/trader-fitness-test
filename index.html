@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>전업투자자 적성 테스트</title>
 <style>
   :root {
@@ -63,7 +64,7 @@
     --shadow: 0 12px 32px -16px rgba(27, 31, 39, 0.25);
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { overflow-x: hidden; }
   body {
     margin: 0;
@@ -71,6 +72,9 @@
     color: var(--ink);
     font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
   }
   a { color: inherit; }
 
@@ -180,6 +184,7 @@
     font-size: 1rem;
     font-weight: 700;
     padding: 0.95rem 1.6rem;
+    min-height: 48px;
     border-radius: var(--radius);
     border: 1px solid var(--gold);
     background: var(--gold);
@@ -187,7 +192,9 @@
     cursor: pointer;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
+    touch-action: manipulation;
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
   }
   .btn:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
@@ -258,11 +265,14 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 0.95rem 1.1rem;
+    min-height: 48px;
+    width: 100%;
     font-family: var(--sans);
     font-size: 0.96rem;
     line-height: 1.55;
     color: var(--ink);
     cursor: pointer;
+    touch-action: manipulation;
     transition: border-color 0.15s ease, background 0.15s ease;
   }
   .opt:hover { border-color: var(--gold-soft); }
@@ -380,6 +390,15 @@
     .facts { grid-template-columns: 1fr 1fr 1fr; }
     .slip-head { flex-direction: column; gap: 0.9rem; }
     .score-box { text-align: left; padding-left: 0; }
+    .nav-row .btn { flex: 1 1 0; }
+    .tape-track span { padding: 0 1rem; font-size: 0.74rem; }
+  }
+
+  @media (max-width: 380px) {
+    h1.title { font-size: 1.7rem; }
+    h2.q-text { font-size: 1.22rem; }
+    .verdict { font-size: 1.3rem; }
+    .score-total { font-size: 1.7rem; }
   }
 </style>
 
@@ -393,7 +412,7 @@
   <section class="screen active" id="screen-intro">
     <div class="masthead">
       <span class="eyebrow">FT-FITNESS · SELF ASSESSMENT</span>
-      <h1 class="title">전업투자자,<br>지금의 나는 준비되어 있을까</h1>
+      <h1 class="title">전업투자자, 지금의 나는 준비되어 있을까</h1>
       <p class="lede">자금 여력, 리스크 감내력, 매매 규율, 감정 통제, 생활 적합성 다섯 가지 축으로 지금 상태를 점검합니다. 정답은 없습니다 — 스스로를 솔직하게 들여다보는 도구입니다.</p>
       <div class="facts">
         <div><div class="num">15</div><div class="lbl">문항</div></div>
@@ -550,7 +569,6 @@
     });
 
     backBtn.disabled = state.i === 0;
-    backBtn.style.visibility = state.i === 0 ? "hidden" : "visible";
     nextBtn.disabled = state.answers[state.i] === null;
     nextBtn.textContent = state.i === QUESTIONS.length - 1 ? "결과 보기 →" : "다음 →";
   }
