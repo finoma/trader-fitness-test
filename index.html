@@ -473,7 +473,7 @@
       <h1 class="title">전업투자자, 지금의 나는 준비되어 있을까</h1>
       <p class="lede">자금 여력, 리스크 감내력, 매매 규율, 감정 통제, 생활 적합성 다섯 가지 축으로 지금 상태를 점검합니다. 정답은 없습니다 — 스스로를 솔직하게 들여다보는 도구입니다.</p>
       <div class="facts">
-        <div><div class="num">15</div><div class="lbl">문항</div></div>
+        <div><div class="num" id="factCount">15</div><div class="lbl">문항</div></div>
         <div><div class="num">5</div><div class="lbl">진단 영역</div></div>
         <div><div class="num">3분</div><div class="lbl">소요 시간</div></div>
       </div>
@@ -508,7 +508,7 @@
           <div class="verdict" id="verdictTitle">—</div>
         </div>
         <div class="score-box">
-          <div class="score-total"><span id="scoreTotal">0</span><small>/45</small></div>
+          <div class="score-total"><span id="scoreTotal">0</span><small>/<span id="scoreMax">45</span></small></div>
           <div class="percentile-tag" id="percentileTag" hidden></div>
         </div>
       </div>
@@ -549,14 +549,14 @@
   };
 
   var QUESTIONS = [
+    { cat: "CAP", text: "현재 투자 원금은 1년 생활비의 몇 배인가요?", opts: [
+      "10배 이상 — 연 10% 수익으로 생활이 된다","5~10배 — 연 10~20% 수익이 필요하다","3~5배 — 연 20~33% 수익이 필요하다","3배 미만 — 연 33% 이상 수익이 필요하다"
+    ]},
     { cat: "CAP", text: "현재 투자 자금과 별도로, 최소 생활비를 얼마나 확보하고 있나요?", opts: [
       "1년 이상의 생활비를 별도로 확보하고 있다","6개월~1년 정도 확보하고 있다","3개월 미만 확보하고 있다","생활비와 투자금이 분리되어 있지 않다"
     ]},
     { cat: "CAP", text: "투자금이 모두 사라져도 다른 소득원으로 생활이 가능한가요?", opts: [
       "그렇다, 완전히 가능하다","부분적으로 가능하다","거의 불가능하다","투자 수익이 유일한 소득원이다"
-    ]},
-    { cat: "CAP", text: "최근 3년간 본인의 평균 투자 성과는 어느 정도였나요?", opts: [
-      "시장 평균을 꾸준히 상회했다","시장 평균과 비슷했다","시장 평균을 밑돌았다","실전 투자 경력이 1년 미만이다"
     ]},
     { cat: "RISK", text: "보유 종목이 하루 만에 -15% 하락했다면 어떻게 하나요?", opts: [
       "원칙대로 손절하거나 계획된 대응을 실행한다","불안하지만 원래 계획대로 버틴다","패닉에 빠져 즉흥적으로 매매한다","상상만 해도 손이 떨린다"
@@ -565,7 +565,7 @@
       "예, 시뮬레이션과 자금관리로 대비되어 있다","감당은 되지만 스트레스가 크다","재정적으로 감당이 어렵다","상상하기도 싫다"
     ]},
     { cat: "RISK", text: "신용, 미수, 선물 등 레버리지 사용에 대한 본인의 원칙은?", opts: [
-      "명확한 규칙과 한도를 세워두고 지킨다","상황에 따라 유동적으로 쓰는 편이다","수익이 나면 늘리고 손실이 나면 더 쓴다","레버리지 개념을 잘 알지 못한다"
+      "명확한 규칙과 한도를 세워두고 지킨다","상황에 따라 유동적으로 쓰는 편이다","레버리지를 쓰지 않거나 잘 알지 못한다","손실이 나면 만회하려 레버리지를 늘린다"
     ]},
     { cat: "DISC", text: "매매 전에 진입가, 손절가, 목표가를 미리 정해두나요?", opts: [
       "항상 매매일지에 기록하고 그대로 지킨다","대략 정하지만 상황에 따라 자주 바뀐다","거의 정하지 않는다","그때그때 감으로 매매한다"
@@ -576,6 +576,9 @@
     { cat: "DISC", text: "매매일지나 투자 기록을 얼마나 꾸준히 작성하나요?", opts: [
       "매 거래마다 기록하고 주기적으로 복기한다","가끔 생각날 때 기록한다","거의 기록하지 않는다","특별히 필요성을 느끼지 못한다"
     ]},
+    { cat: "DISC", text: "최근 3년간 본인의 평균 투자 성과는 어느 정도였나요?", opts: [
+      "시장 평균을 꾸준히 상회했다","시장 평균과 비슷했다","시장 평균을 밑돌았다","실전 투자 경력이 1년 미만이다"
+    ]},
     { cat: "EMO", text: "큰 손실을 본 다음 날, 본인의 행동 패턴에 가까운 것은?", opts: [
       "잠시 시장에서 물러나 원인을 복기한다","평소보다 조심스럽게 소액으로 대응한다","손실을 만회하려고 매매량을 늘린다","감정적으로 무리한 베팅을 한다"
     ]},
@@ -585,16 +588,22 @@
     { cat: "EMO", text: "연속으로 수익이 났을 때, 베팅 규모를 키우는 편인가요?", opts: [
       "전혀 그렇지 않다, 항상 일정한 규칙을 유지한다","가끔 유혹을 느끼지만 자제하는 편이다","자주 베팅 규모를 키운다","늘 크게 베팅하고 싶은 충동을 느낀다"
     ]},
+    { cat: "EMO", text: "전업투자를 시작하려는 가장 주된 동기는 무엇인가요?", opts: [
+      "오랜 경험과 검증된 전략을 실전에 집중하기 위해","조직 생활보다 자유롭고 수익 잠재력이 커 보여서","최근 수익을 내며 생긴 자신감 때문에","현재 직장이나 상황에서 벗어나고 싶어서"
+    ]},
     { cat: "TIME", text: "정규 장중 시간 동안 온전히 시장에 집중할 수 있는 환경인가요?", opts: [
       "예, 전업으로 전환하면 가능하다","대부분 가능하지만 다른 일정이 겹친다","하루 중 일부만 가능하다","거의 불가능하다"
     ]},
     { cat: "TIME", text: "정해진 출퇴근이나 동료 없이 혼자 일하는 환경에서 자기관리가 가능한가요?", opts: [
       "예, 스스로 루틴을 잘 만든다","어느 정도는 가능한 편이다","자기관리가 약한 편이다","외부의 강제 없이는 어렵다"
-    ]},
-    { cat: "TIME", text: "전업투자를 시작하려는 가장 주된 동기는 무엇인가요?", opts: [
-      "오랜 경험과 검증된 전략을 실전에 집중하기 위해","조직 생활보다 자유롭고 수익 잠재력이 커 보여서","최근 수익을 내며 생긴 자신감 때문에","현재 직장이나 상황에서 벗어나고 싶어서"
     ]}
   ];
+
+  // Each answer scores 3..0, so a category's ceiling follows its question count.
+  var CAT_MAX = {};
+  Object.keys(CATS).forEach(function (k) { CAT_MAX[k] = 0; });
+  QUESTIONS.forEach(function (q) { CAT_MAX[q.cat] += 3; });
+  var MAX_TOTAL = QUESTIONS.length * 3;
 
   var SUPABASE_URL = "https://diqmntijvytydggneogx.supabase.co";
   var SUPABASE_KEY = "sb_publishable_jVBOV2TSIHunECBtFCGH9Q_ZYpGukyb";
@@ -672,7 +681,7 @@
       var avgVal = Number(s[avgKey]);
       var marker = document.getElementById("avg-" + key);
       if (marker && !isNaN(avgVal)) {
-        marker.style.left = "calc(" + Math.min(100, Math.max(0, avgVal / 9 * 100)) + "% - 1px)";
+        marker.style.left = "calc(" + Math.min(100, Math.max(0, avgVal / CAT_MAX[key] * 100)) + "% - 1px)";
         marker.style.display = "block";
       }
     });
@@ -759,13 +768,14 @@
     });
 
     var verdict, copy;
-    if (total >= 36) {
+    var ratio = total / MAX_TOTAL;
+    if (ratio >= 0.8) {
       verdict = "전업 준비 완료형";
       copy = "재정적 완충장치, 리스크 관리 원칙, 감정 통제력까지 고르게 갖추고 있습니다. 다만 실전은 늘 예상을 벗어나는 법이니, 소액으로 실전 전환 기간을 두고 점진적으로 규모를 늘려보는 것을 권합니다.";
-    } else if (total >= 24) {
+    } else if (ratio >= 0.53) {
       verdict = "조건부 준비형";
       copy = "기본기는 있지만 자금 완충이나 매매 규율 중 일부가 아직 느슨합니다. 아래 영역 중 점수가 낮은 부분을 3~6개월 더 다진 뒤 전업 전환을 검토하는 편이 안전합니다.";
-    } else if (total >= 12) {
+    } else if (ratio >= 0.27) {
       verdict = "신중 검토형";
       copy = "지금 바로 전업으로 전환하기엔 재정적, 심리적 리스크가 큰 편입니다. 겸업 상태에서 매매일지를 쌓고 손절 원칙을 지키는 훈련부터 시작해보세요.";
     } else {
@@ -776,18 +786,20 @@
     document.getElementById("verdictTitle").textContent = verdict;
     document.getElementById("verdictCopy").textContent = copy;
     document.getElementById("scoreTotal").textContent = total;
+    document.getElementById("scoreMax").textContent = MAX_TOTAL;
 
     var meters = document.getElementById("meters");
     meters.innerHTML = "";
     Object.keys(CATS).forEach(function (key) {
       var cat = CATS[key];
       var s = catScores[key];
+      var max = CAT_MAX[key];
       var row = document.createElement("div");
       row.className = "meter-row";
       row.innerHTML =
         '<div class="meter-label"><span>' + cat.label + ' <span class="code">' + cat.code + '</span></span>' +
-        '<span class="score">' + s + '/9</span></div>' +
-        '<div class="meter-track"><div class="meter-fill" style="width:' + Math.round(s / 9 * 100) + '%"></div>' +
+        '<span class="score">' + s + '/' + max + '</span></div>' +
+        '<div class="meter-track"><div class="meter-fill" style="width:' + Math.round(s / max * 100) + '%"></div>' +
         '<div class="meter-avg" id="avg-' + key + '"></div></div>';
       meters.appendChild(row);
     });
@@ -820,5 +832,7 @@
     track.appendChild(frag);
   }
   buildTape();
+
+  document.getElementById("factCount").textContent = QUESTIONS.length;
 })();
 </script>
